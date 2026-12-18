@@ -2,6 +2,7 @@ import { scrollWithin } from '../lib/scroll';
 import { useEffect, useRef } from 'react';
 import type { Opening } from '../lib/tree';
 import { turnOf } from '../lib/tree';
+import { useT } from '../i18n';
 
 interface Props {
   opening: Opening;
@@ -13,6 +14,7 @@ interface Props {
 
 /** Linear list of moves in numbered pairs. */
 export default function MoveList({ opening, path, current, onSelect, marks }: Props) {
+  const t = useT();
   const ref = useRef<HTMLDivElement>(null);
   useEffect(() => {
     scrollWithin(ref.current);
@@ -42,7 +44,7 @@ export default function MoveList({ opening, path, current, onSelect, marks }: Pr
   }
   return (
     <div className="movelist" ref={ref}>
-      {items.length ? items : <span className="muted">Ходов пока нет</span>}
+      {items.length ? items : <span className="muted">{t.noMoves}</span>}
     </div>
   );
 }

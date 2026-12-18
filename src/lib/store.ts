@@ -2,6 +2,7 @@ import { useSyncExternalStore } from 'react';
 import type { Opening } from './tree';
 import type { Card, Grade } from './srs';
 import { review } from './srs';
+import { detectLang, isLang, type Lang } from '../i18n/langs';
 
 export type ThemeMode = 'dark' | 'light' | 'system';
 export type BoardTheme = 'brown' | 'green' | 'blue' | 'gray';
@@ -13,6 +14,7 @@ export interface Settings {
   showDests: boolean;
   animations: boolean;
   sound: boolean;
+  lang: Lang;
 }
 
 export type TrainMode = 'opening' | 'today' | 'mistakes';
@@ -47,6 +49,7 @@ export const defaultSettings: Settings = {
   showDests: true,
   animations: true,
   sound: true,
+  lang: detectLang(),
 };
 
 export function emptyState(): AppState {
@@ -67,20 +70,26 @@ function load(): AppState {
   return emptyState();
 }
 
+function normalizeSettings(raw: Partial<Settings> | undefined): Settings {
+  const st = { ...defaultSettings, ...(raw ?? {}) };
+  if (!isLang(st.lang)) st.lang = defaultSettings.lang;
+  return st;
+}
+
 export function normalize(data: unknown): AppState {
   const d = (data ?? {}) as Partial<AppState>;
   if (typeof d !== 'object' || !d.openings || typeof d.openings !== 'object') {
-    throw new Error('Неверный формат файла');
+    throw new Error('errBadFormat');
   }
   for (const o of Object.values(d.openings)) {
-    if (!o || !o.id || !o.rootId || !o.nodes || !o.nodes[o.rootId]) throw new Error('Повреждённый дебют в файле');
+    if (!o || !o.id || !o.rootId || !o.nodes || !o.nodes[o.rootId]) throw new Error('errCorrupt');
   }
   return {
     version: 1,
     openings: d.openings,
     cards: d.cards ?? {},
     history: Array.isArray(d.history) ? d.history : [],
-    settings: { ...defaultSettings, ...(d.settings ?? {}) },
+    settings: normalizeSettings(d.settings),
     seeded: d.seeded ?? true,
   };
 }
@@ -197,6 +206,8 @@ export function importBackup(json: string): AppState {
   const parsed = JSON.parse(json);
   const next = normalize(parsed);
   next.seeded = true;
+  // the interface language is a device preference: keep the current one
+  next.settings.lang = state.settings.lang;
   replaceState(next);
   return next;
 }

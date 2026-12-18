@@ -1,9 +1,12 @@
 import { addMove, createOpening, START_FEN, turnOf, type Opening, type Side } from './tree';
 
+/** Structured so the UI can show errors in the current language. */
+export type PgnError = { type: 'illegal'; san: string } | { type: 'fen' };
+
 export interface PgnGame {
   headers: Record<string, string>;
   opening: Opening;
-  errors: string[];
+  errors: PgnError[];
 }
 
 type Token =
@@ -88,20 +91,20 @@ function splitGames(text: string): { headers: Record<string, string>; body: stri
 }
 
 /** Parse a PGN text (one or several games, with variations and comments). */
-export function parsePgn(text: string, defaultSide: Side = 'w'): PgnGame[] {
+export function parsePgn(text: string, defaultSide: Side = 'w', defaultName = 'Импортированный вариант'): PgnGame[] {
   return splitGames(text).map(({ headers, body }) => {
-    const errors: string[] = [];
+    const errors: PgnError[] = [];
     const fen = headers.FEN || START_FEN;
     const event = headers.Event && headers.Event !== '?' ? headers.Event : '';
-    const name = headers.Opening || event || 'Импортированный вариант';
+    const name = headers.Opening || event || defaultName;
     const sideHeader = (headers.TrainingSide || headers.Side || '').toLowerCase();
-    const side: Side = sideHeader.startsWith('b') || sideHeader.startsWith('ч') ? 'b' : sideHeader.startsWith('w') || sideHeader.startsWith('б') ? 'w' : defaultSide;
+    const side: Side = /^[bчq]/.test(sideHeader) ? 'b' : /^[wбo]/.test(sideHeader) ? 'w' : defaultSide;
     let opening: Opening;
     try {
       opening = createOpening(name, side, fen);
     } catch {
       opening = createOpening(name, side);
-      errors.push('Некорректный FEN, использована начальная позиция');
+      errors.push({ type: 'fen' });
     }
     if (headers.Variation) opening.description = headers.Variation;
 
@@ -129,7 +132,7 @@ export function parsePgn(text: string, defaultSide: Side = 'w'): PgnGame[] {
       if (tok.t === 'move') {
         const next = addMove(opening, cur, tok.v);
         if (!next) {
-          errors.push(`Недопустимый ход «${tok.v}»`);
+          errors.push({ type: 'illegal', san: tok.v });
           if (stack.length) {
             skipDepth = 1;
           } else break;
@@ -169,7 +172,7 @@ export function exportPgn(opening: Opening): string {
   const root = opening.nodes[opening.rootId];
   const headers: [string, string][] = [
     ['Event', opening.name],
-    ['Site', 'Тренажёр дебютов'],
+    ['Site', 'Chess openings trainer'],
     ['Opening', opening.name],
     ['TrainingSide', opening.side === 'w' ? 'White' : 'Black'],
   ];

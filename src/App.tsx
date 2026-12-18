@@ -7,14 +7,36 @@ import Settings from './views/Settings';
 import Study from './views/Study';
 import Train, { TrainPicker } from './views/Train';
 import type { Side } from './lib/tree';
+import { LANGS, useLang, useT } from './i18n';
 
 const NAV = [
-  { key: '', label: 'Главная', icon: '⌂' },
-  { key: 'train', label: 'Тренировка', icon: '▶' },
-  { key: 'study', label: 'Изучение', icon: '📖' },
-  { key: 'library', label: 'Библиотека', icon: '☰' },
-  { key: 'settings', label: 'Настройки', icon: '⚙' },
-];
+  { key: '', id: 'home', icon: '⌂' },
+  { key: 'train', id: 'train', icon: '▶' },
+  { key: 'study', id: 'study', icon: '📖' },
+  { key: 'library', id: 'library', icon: '☰' },
+  { key: 'settings', id: 'settings', icon: '⚙' },
+] as const;
+
+export function LangSwitch({ className = '' }: { className?: string }) {
+  const lang = useLang();
+  const t = useT();
+  return (
+    <div className={`segmented lang-switch ${className}`} role="group" aria-label={t.language}>
+      {LANGS.map((l) => (
+        <button
+          key={l.code}
+          className={lang === l.code ? 'on' : ''}
+          aria-pressed={lang === l.code}
+          title={l.label}
+          lang={l.code}
+          onClick={() => updateSettings({ lang: l.code })}
+        >
+          {l.short}
+        </button>
+      ))}
+    </div>
+  );
+}
 
 function useTheme() {
   const theme = useStore((s) => s.settings.theme);
@@ -35,6 +57,12 @@ function useTheme() {
 export default function App() {
   const route = useRoute();
   const theme = useTheme();
+  const t = useT();
+  const lang = useLang();
+  useEffect(() => {
+    document.documentElement.lang = lang;
+    document.title = t.homeTitle;
+  }, [lang, t]);
   const [section, a, b] = route.parts;
   const active = section ?? '';
 
@@ -58,19 +86,20 @@ export default function App() {
       <header className="topbar">
         <button className="brand" onClick={() => navigate('')}>
           <span className="brand-mark">♞</span>
-          <span>Дебюты</span>
+          <span>{t.brand}</span>
         </button>
         <nav className="topnav">
           {NAV.map((n) => (
             <button key={n.key} className={active === n.key ? 'active' : ''} onClick={() => navigate(n.key)}>
-              {n.label}
+              {t.nav[n.id]}
             </button>
           ))}
         </nav>
+        <LangSwitch />
         <button
           className="btn icon ghost"
-          title="Сменить тему"
-          aria-label="Сменить тему"
+          title={t.toggleTheme}
+          aria-label={t.toggleTheme}
           onClick={() => updateSettings({ theme: isDark ? 'light' : 'dark' })}
           data-theme-mode={theme}
         >
@@ -82,7 +111,7 @@ export default function App() {
         {NAV.map((n) => (
           <button key={n.key} className={active === n.key ? 'active' : ''} onClick={() => navigate(n.key)}>
             <span className="bn-icon">{n.icon}</span>
-            <span className="bn-label">{n.label}</span>
+            <span className="bn-label">{t.nav[n.id]}</span>
           </button>
         ))}
       </nav>

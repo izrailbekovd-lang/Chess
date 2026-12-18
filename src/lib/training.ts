@@ -119,8 +119,8 @@ export function openingStats(opening: Opening, cards: Record<string, Card>, now 
   return s;
 }
 
-/** Text for the "today" card: positions to repeat and new ones. */
-export function todayLabel(openings: Opening[], cards: Record<string, Card>): { total: number; text: string } {
+/** Counts for the "today" card: positions to repeat and new ones. */
+export function todayCounts(openings: Opening[], cards: Record<string, Card>): { due: number; fresh: number } {
   let due = 0;
   let fresh = 0;
   for (const o of openings) {
@@ -128,8 +128,5 @@ export function todayLabel(openings: Opening[], cards: Record<string, Card>): { 
     due += st.due;
     fresh += st.unseen;
   }
-  const parts: string[] = [];
-  if (due) parts.push(`${due} к повторению`);
-  if (fresh) parts.push(`${fresh} новых позиций`);
-  return { total: due + fresh, text: parts.length ? parts.join(' · ') : 'Всё повторено — отличная работа!' };
+  return { due, fresh };
 }

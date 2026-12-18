@@ -1,6 +1,7 @@
 import { navigate } from '../lib/router';
 import { useStore, type SessionRecord } from '../lib/store';
-import { countRelevant, openingStats, todayLabel } from '../lib/training';
+import { countRelevant, openingStats, todayCounts } from '../lib/training';
+import { openingName, useLang, useT } from '../i18n';
 
 function dayKey(ts: number) {
   const d = new Date(ts);
@@ -19,16 +20,17 @@ function streak(history: SessionRecord[]): number {
   return n;
 }
 
-const MODE_LABEL = { opening: 'Тренировка', today: 'На сегодня', mistakes: 'Ошибки' } as const;
 
 export default function Home() {
   const openings = useStore((s) => s.openings);
   const cards = useStore((s) => s.cards);
   const history = useStore((s) => s.history);
+  const t = useT();
+  const lang = useLang();
 
-  const list = Object.values(openings).sort((a, b) => a.name.localeCompare(b.name, 'ru'));
+  const list = Object.values(openings).sort((a, b) => openingName(a, lang).localeCompare(openingName(b, lang), t.locale));
   const stats = list.map((o) => ({ o, st: openingStats(o, cards) }));
-  const today = todayLabel(list, cards);
+  const today = todayCounts(list, cards);
   const weak = list.reduce((a, o) => a + countRelevant(o, cards, 'weak'), 0);
   const totalLines = stats.reduce((a, x) => a + x.st.lines, 0);
   const learnedLines = stats.reduce((a, x) => a + x.st.linesLearned, 0);
@@ -43,8 +45,8 @@ export default function Home() {
     <div className="page">
       <header className="hero">
         <div>
-          <h1>Тренажёр дебютов</h1>
-          <p className="muted">Выберите дебют и начните тренировку — приложение подскажет, что пора повторить.</p>
+          <h1>{t.homeTitle}</h1>
+          <p className="muted">{t.homeSubtitle}</p>
         </div>
       </header>
 
@@ -52,15 +54,15 @@ export default function Home() {
         <button className="mode-card accent" onClick={() => navigate('train/today')} data-testid="today">
           <span className="mode-icon">📅</span>
           <span>
-            <b>Тренировка на сегодня</b>
-            <small>{today.text}</small>
+            <b>{t.modeTitles.today}</b>
+            <small>{t.todayText(today.due, today.fresh)}</small>
           </span>
         </button>
         <button className="mode-card" onClick={() => navigate('train/mistakes')} disabled={!weak}>
           <span className="mode-icon">🎯</span>
           <span>
-            <b>Повторить ошибки</b>
-            <small>{weak ? `${weak} сложных позиций` : 'Ошибок пока нет'}</small>
+            <b>{t.modeTitles.mistakes}</b>
+            <small>{weak ? t.mistakesCount(weak) : t.noMistakesYet}</small>
           </span>
         </button>
       </div>
@@ -68,29 +70,29 @@ export default function Home() {
       <div className="stats-row">
         <div className="stat card">
           <div className="stat-value">{accuracy === null ? '—' : `${accuracy}%`}</div>
-          <div className="stat-label">Точность</div>
+          <div className="stat-label">{t.accuracy}</div>
         </div>
         <div className="stat card">
           <div className="stat-value">
             {learnedLines}<small>/{totalLines}</small>
           </div>
-          <div className="stat-label">Выучено вариантов</div>
+          <div className="stat-label">{t.learnedLines}</div>
         </div>
         <div className="stat card">
           <div className="stat-value">
             {learnedPositions}<small>/{positions}</small>
           </div>
-          <div className="stat-label">Выучено позиций</div>
+          <div className="stat-label">{t.learnedPositions}</div>
         </div>
         <div className="stat card">
           <div className="stat-value">{streak(history)}</div>
-          <div className="stat-label">Дней подряд · сегодня {todayCount}</div>
+          <div className="stat-label">{t.streak(todayCount)}</div>
         </div>
       </div>
 
       <div className="row between section-head">
-        <h2>Мои дебюты</h2>
-        <button className="btn ghost" onClick={() => navigate('library')}>Библиотека →</button>
+        <h2>{t.myOpenings}</h2>
+        <button className="btn ghost" onClick={() => navigate('library')}>{t.toLibrary}</button>
       </div>
       <div className="opening-grid">
         {stats.map(({ o, st }) => {
@@ -100,7 +102,7 @@ export default function Home() {
               <div className="row gap between">
                 <div className="row gap minw0">
                   <span className={`side-dot ${o.side}`} />
-                  <h3 className="ellipsis">{o.name}</h3>
+                  <h3 className="ellipsis">{openingName(o, lang)}</h3>
                 </div>
                 <span className="muted small nowrap">{pct}%</span>
               </div>
@@ -108,27 +110,27 @@ export default function Home() {
                 <div style={{ width: `${pct}%` }} />
               </div>
               <div className="meta small muted">
-                <span>{st.lines} вар.</span>
-                {st.due > 0 && <span className="due">повторить: {st.due}</span>}
-                {st.unseen > 0 && <span>новых: {st.unseen}</span>}
+                <span>{t.linesShort(st.lines)}</span>
+                {st.due > 0 && <span className="due">{t.dueShort(st.due)}</span>}
+                {st.unseen > 0 && <span>{t.newShort(st.unseen)}</span>}
               </div>
               <div className="row gap">
-                <button className="btn primary" onClick={() => navigate(`train/o/${o.id}?side=${o.side}`)} data-testid="start-opening">▶ Начать</button>
-                <button className="btn" onClick={() => navigate(`study/${o.id}`)}>📖 Изучать</button>
+                <button className="btn primary" onClick={() => navigate(`train/o/${o.id}?side=${o.side}`)} data-testid="start-opening">{t.startBtn}</button>
+                <button className="btn" onClick={() => navigate(`study/${o.id}`)}>{t.studyBtn}</button>
               </div>
             </div>
           );
         })}
       </div>
 
-      <h2 className="section-head">История тренировок</h2>
+      <h2 className="section-head">{t.historyTitle}</h2>
       {history.length ? (
         <div className="card history">
           {history.slice(0, 12).map((h) => (
             <div key={h.id} className="history-row">
-              <span className="muted small nowrap">{new Date(h.date).toLocaleString('ru-RU', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })}</span>
-              <span className="ellipsis grow">{h.openingName}</span>
-              <span className="tag">{MODE_LABEL[h.mode]}</span>
+              <span className="muted small nowrap">{new Date(h.date).toLocaleString(t.locale, { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })}</span>
+              <span className="ellipsis grow">{openings[h.openingId] ? openingName(openings[h.openingId], lang) : h.openingName}</span>
+              <span className="tag">{t.modeShort[h.mode]}</span>
               <span className={`nowrap acc ${h.total && h.correct / h.total >= 0.8 ? 'good' : 'bad'}`}>
                 {h.total ? Math.round((h.correct / h.total) * 100) : 0}% · {h.correct}/{h.total}
               </span>
@@ -136,7 +138,7 @@ export default function Home() {
           ))}
         </div>
       ) : (
-        <p className="muted">Здесь появятся результаты ваших тренировок.</p>
+        <p className="muted">{t.historyEmpty}</p>
       )}
     </div>
   );
