@@ -18,6 +18,9 @@
         var t = s.theme || 'system';
         var d = t === 'dark' || (t === 'system' && matchMedia('(prefers-color-scheme: dark)').matches);
         document.documentElement.dataset.theme = d ? 'dark' : 'light';
+        var l = s.lang || ((navigator.language || '').toLowerCase().indexOf('uz') === 0 ? 'uz' : 'ru');
+        document.documentElement.lang = l;
+        if (l === 'uz') document.title = 'Debyut trenajyori';
       } catch (e) {}
     </script>
   </head>

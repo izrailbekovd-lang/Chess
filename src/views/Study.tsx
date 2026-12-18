@@ -5,14 +5,25 @@ import { navigate } from '../lib/router';
 import { playSound } from '../lib/sound';
 import { saveOpening, useStore } from '../lib/store';
 import { addMove, cloneOpening, deleteSubtree, mainLine, pathTo, promoteVariation, turnOf } from '../lib/tree';
+import { matchesQuery, nodeComment, openingDesc, openingName, useLang, useT, type Dict } from '../i18n';
+
+type StudyMsg = { k: 'added' | 'addedMove'; san: string } | { k: 'deleted' | 'promoted' } | null;
+
+function studyMsgText(t: Dict, m: NonNullable<StudyMsg>): string {
+  if (m.k === 'added') return t.addedVariation(m.san);
+  if (m.k === 'addedMove') return t.addedMove(m.san);
+  return m.k === 'deleted' ? t.variationDeleted : t.variationPromoted;
+}
 
 export default function Study({ openingId }: { openingId?: string }) {
   const openings = useStore((s) => s.openings);
   const settings = useStore((s) => s.settings);
+  const t = useT();
+  const lang = useLang();
   const opening = openingId ? openings[openingId] : undefined;
   const [current, setCurrent] = useState<string>(opening?.rootId ?? '');
   const [flipped, setFlipped] = useState(false);
-  const [msg, setMsg] = useState('');
+  const [msg, setMsg] = useState<StudyMsg>(null);
 
   useEffect(() => {
     if (opening) {
@@ -57,7 +68,7 @@ export default function Study({ openingId }: { openingId?: string }) {
     if (!id) return false;
     saveOpening(copy);
     setCurrent(id);
-    setMsg(node.children.length ? `Добавлен новый вариант: ${copy.nodes[id].san}` : `Добавлен ход ${copy.nodes[id].san}`);
+    setMsg({ k: node.children.length ? 'added' : 'addedMove', san: copy.nodes[id].san });
     playSound(copy.nodes[id].san.includes('x') ? 'capture' : 'move', settings.sound);
     return true;
   };
@@ -71,13 +82,13 @@ export default function Study({ openingId }: { openingId?: string }) {
   const removeCurrent = () => {
     if (!node.parent) return;
     const count = countSubtree(opening, node.id);
-    if (!confirm(`Удалить ход ${node.san} и все продолжения после него (${count} ход.)?`)) return;
+    if (!confirm(t.confirmDeleteMove(node.san, count))) return;
     const copy = cloneOpening(opening);
     const parent = node.parent;
     deleteSubtree(copy, node.id);
     saveOpening(copy);
     setCurrent(parent);
-    setMsg('Вариант удалён');
+    setMsg({ k: 'deleted' });
   };
 
   const promote = () => {
@@ -85,7 +96,7 @@ export default function Study({ openingId }: { openingId?: string }) {
     // promote every ancestor so the current line becomes the main line
     for (const id of pathTo(copy, node.id).slice(1)) promoteVariation(copy, id);
     saveOpening(copy);
-    setMsg('Вариант стал главным');
+    setMsg({ k: 'promoted' });
   };
 
   const parent = node.parent ? opening.nodes[node.parent] : null;
@@ -95,7 +106,7 @@ export default function Study({ openingId }: { openingId?: string }) {
   });
   const moveTitle = parent
     ? `${parent.fen.split(' ')[5]}${turnOf(parent.fen) === 'w' ? '.' : '…'} ${node.san}`
-    : 'начальной позиции';
+    : '';
   const lastMove: [string, string] | null = node.uci ? [node.uci.slice(0, 2), node.uci.slice(2, 4)] : null;
   const toMove = turnOf(node.fen);
 
@@ -104,7 +115,7 @@ export default function Study({ openingId }: { openingId?: string }) {
       <section className="board-col">
         <div className="board-head">
           <span className={`side-dot ${toMove}`} />
-          <span className="muted">{toMove === 'w' ? 'Ход белых' : 'Ход чёрных'}</span>
+          <span className="muted">{toMove === 'w' ? t.whiteToMove : t.blackToMove}</span>
         </div>
         <Board
           id="study-board"
@@ -115,54 +126,54 @@ export default function Study({ openingId }: { openingId?: string }) {
           lastMove={lastMove}
         />
         <div className="nav-bar">
-          <button className="btn icon" title="В начало" onClick={() => setCurrent(opening.rootId)}>⏮</button>
-          <button className="btn icon" title="Назад" onClick={() => node.parent && setCurrent(node.parent)} disabled={!node.parent}>◀</button>
-          <button className="btn icon" title="Вперёд" onClick={() => node.children[0] && setCurrent(node.children[0])} disabled={!node.children.length}>▶</button>
-          <button className="btn icon" title="В конец" onClick={() => setCurrent(mainLine(opening, node.id).at(-1)!)} disabled={!node.children.length}>⏭</button>
-          <button className="btn icon" title="Перевернуть доску" onClick={() => setFlipped((f) => !f)}>⇅</button>
+          <button className="btn icon" title={t.navStart} aria-label={t.navStart} onClick={() => setCurrent(opening.rootId)}>⏮</button>
+          <button className="btn icon" title={t.navBack} aria-label={t.navBack} onClick={() => node.parent && setCurrent(node.parent)} disabled={!node.parent}>◀</button>
+          <button className="btn icon" title={t.navForward} aria-label={t.navForward} onClick={() => node.children[0] && setCurrent(node.children[0])} disabled={!node.children.length}>▶</button>
+          <button className="btn icon" title={t.navEnd} aria-label={t.navEnd} onClick={() => setCurrent(mainLine(opening, node.id).at(-1)!)} disabled={!node.children.length}>⏭</button>
+          <button className="btn icon" title={t.flipBoard} aria-label={t.flipBoard} onClick={() => setFlipped((f) => !f)}>⇅</button>
         </div>
       </section>
       <section className="panel-col">
         <div className="panel">
           <div className="panel-title">
             <div>
-              <div className="eyebrow">Режим изучения</div>
-              <h2 className="ellipsis">{opening.name}</h2>
+              <div className="eyebrow">{t.studyMode}</div>
+              <h2 className="ellipsis">{openingName(opening, lang)}</h2>
             </div>
-            <span className={`badge side-${opening.side}`}>{opening.side === 'w' ? 'За белых' : 'За чёрных'}</span>
+            <span className={`badge side-${opening.side}`}>{opening.side === 'w' ? t.forWhite : t.forBlack}</span>
           </div>
-          <p className="muted small study-help">Двигайте фигуры, чтобы смотреть продолжения или добавлять новые варианты. Стрелки ← → на клавиатуре листают ходы.</p>
+          <p className="muted small study-help">{t.studyHelp}</p>
 
           {msg && (
             <div className="feedback fb-ok" onAnimationEnd={() => undefined}>
-              {msg}
+              {studyMsgText(t, msg)}
             </div>
           )}
 
-          <div className="section-label">Продолжения</div>
+          <div className="section-label">{t.continuations}</div>
           <div className="row gap wrap">
             {node.children.length ? (
               node.children.map((c, i) => (
                 <button key={c} className={`chip ${i === 0 ? 'main' : ''}`} onClick={() => setCurrent(c)}>
                   {opening.nodes[c].san}
-                  {i === 0 && node.children.length > 1 ? <small> главное</small> : null}
+                  {i === 0 && node.children.length > 1 ? <small> {t.mainLabel}</small> : null}
                 </button>
               ))
             ) : (
-              <span className="muted small">Конец варианта. Сделайте ход на доске, чтобы продолжить его.</span>
+              <span className="muted small">{t.endOfLine}</span>
             )}
           </div>
 
-          <div className="section-label">Дерево ходов</div>
-          <MoveTree opening={opening} current={node.id} onSelect={(id) => { setCurrent(id); setMsg(''); }} />
+          <div className="section-label">{t.moveTree}</div>
+          <MoveTree opening={opening} current={node.id} onSelect={(id) => { setCurrent(id); setMsg(null); }} />
 
-          <label className="section-label" htmlFor="comment">Комментарий к {parent ? `ходу ${moveTitle}` : moveTitle}</label>
-          <CommentBox key={node.id} value={node.comment ?? ''} onSave={setComment} />
+          <label className="section-label" htmlFor="comment">{parent ? t.commentForMove(moveTitle) : t.commentForStart}</label>
+          <CommentBox key={node.id + lang} value={nodeComment(opening, node.id, lang) ?? ''} onSave={setComment} />
 
           <div className="row gap wrap">
-            {node.parent && !isMain && <button className="btn" onClick={promote}>★ Сделать главным</button>}
-            {node.parent && <button className="btn danger-ghost" onClick={removeCurrent}>🗑 Удалить ход</button>}
-            <button className="btn primary" onClick={() => navigate(`train/o/${opening.id}?side=${opening.side}`)}>▶ Тренировать</button>
+            {node.parent && !isMain && <button className="btn" onClick={promote}>{t.makeMain}</button>}
+            {node.parent && <button className="btn danger-ghost" onClick={removeCurrent}>{t.deleteMove}</button>}
+            <button className="btn primary" onClick={() => navigate(`train/o/${opening.id}?side=${opening.side}`)}>{t.trainBtn}</button>
           </div>
         </div>
       </section>
@@ -194,7 +205,7 @@ function CommentBox({ value, onSave }: { value: string; onSave: (v: string) => v
       id="comment"
       className="input textarea"
       rows={3}
-      placeholder="Идея хода, план, типичная ошибка…"
+      placeholder={useT().commentPlaceholder}
       value={v}
       onChange={(e) => setV(e.target.value)}
       onBlur={() => v !== value && onSave(v.trim())}
@@ -203,25 +214,27 @@ function CommentBox({ value, onSave }: { value: string; onSave: (v: string) => v
 }
 
 function StudyPicker() {
+  const t = useT();
+  const lang = useLang();
   const openings = useStore((s) => s.openings);
   const [q, setQ] = useState('');
   const list = Object.values(openings)
-    .filter((o) => o.name.toLowerCase().includes(q.trim().toLowerCase()))
-    .sort((a, b) => a.name.localeCompare(b.name, 'ru'));
+    .filter((o) => matchesQuery(o, q, lang))
+    .sort((a, b) => openingName(a, lang).localeCompare(openingName(b, lang), t.locale));
   return (
     <div className="page">
       <div className="row gap between wrap section-head">
-        <h1>Изучение</h1>
-        <input className="input search" placeholder="Поиск по названию…" value={q} onChange={(e) => setQ(e.target.value)} />
+        <h1>{t.studyTitle}</h1>
+        <input className="input search" placeholder={t.searchPlaceholder} value={q} onChange={(e) => setQ(e.target.value)} />
       </div>
       <div className="opening-grid">
         {list.map((o) => (
           <button key={o.id} className="card opening-card clickable" onClick={() => navigate(`study/${o.id}`)}>
             <div className="row gap">
               <span className={`side-dot ${o.side}`} />
-              <h3 className="ellipsis">{o.name}</h3>
+              <h3 className="ellipsis">{openingName(o, lang)}</h3>
             </div>
-            {o.description && <p className="muted small clamp2">{o.description}</p>}
+            {o.description && <p className="muted small clamp2">{openingDesc(o, lang)}</p>}
           </button>
         ))}
       </div>

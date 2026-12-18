@@ -2,6 +2,7 @@ import { scrollWithin } from '../lib/scroll';
 import { useEffect, useRef, type ReactNode } from 'react';
 import type { Opening } from '../lib/tree';
 import { turnOf } from '../lib/tree';
+import { nodeComment, useLang, useT } from '../i18n';
 
 interface Props {
   opening: Opening;
@@ -11,6 +12,8 @@ interface Props {
 
 /** Full move tree: main line inline, alternatives as indented variations. */
 export default function MoveTree({ opening, current, onSelect }: Props) {
+  const t = useT();
+  const lang = useLang();
   const ref = useRef<HTMLDivElement>(null);
   useEffect(() => {
     scrollWithin(ref.current);
@@ -27,7 +30,7 @@ export default function MoveTree({ opening, current, onSelect }: Props) {
         <button type="button" className={`mv ${current === id ? 'current' : ''}`} onClick={() => onSelect(id)}>
           {n.san}
         </button>
-        {n.comment ? <span className="mv-comment">{n.comment}</span> : null}
+        {n.comment ? <span className="mv-comment">{nodeComment(opening, id, lang)}</span> : null}
       </span>
     );
   };
@@ -63,10 +66,10 @@ export default function MoveTree({ opening, current, onSelect }: Props) {
   return (
     <div className="movetree" ref={ref}>
       <button type="button" className={`mv mv-start ${current === opening.rootId ? 'current' : ''}`} onClick={() => onSelect(opening.rootId)}>
-        Начало
+        {t.treeStart}
       </button>
-      {root.comment ? <span className="mv-comment">{root.comment}</span> : null}
-      {root.children.length ? renderLine(opening.rootId, true, 0) : <p className="muted small">Сделайте ход на доске, чтобы добавить вариант.</p>}
+      {root.comment ? <span className="mv-comment">{nodeComment(opening, root.id, lang)}</span> : null}
+      {root.children.length ? renderLine(opening.rootId, true, 0) : <p className="muted small">{t.treeEmpty}</p>}
     </div>
   );
 }

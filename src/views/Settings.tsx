@@ -3,23 +3,42 @@ import { BOARD_THEMES } from '../components/Board';
 import { downloadText, readFileText, today } from '../lib/files';
 import { restoreSeeds } from '../lib/seedLoader';
 import { exportBackup, importBackup, resetProgress, updateSettings, useStore, type BoardTheme, type ThemeMode } from '../lib/store';
+import { LANGS, storeErrorText, useT, type Dict } from '../i18n';
 
-const THEME_NAMES: Record<BoardTheme, string> = { brown: 'Классика', green: 'Зелёная', blue: 'Голубая', gray: 'Серая' };
+type Note =
+  | { k: 'restored'; openings: number; history: number }
+  | { k: 'readFailed'; error: unknown }
+  | { k: 'seeds'; n: number }
+  | { k: 'reset' };
+
+function noteText(t: Dict, n: Note): string {
+  switch (n.k) {
+    case 'restored':
+      return t.restored(n.openings, n.history);
+    case 'readFailed':
+      return t.readFailed(storeErrorText(t, n.error));
+    case 'seeds':
+      return n.n ? t.seedsAdded(n.n) : t.seedsAllPresent;
+    case 'reset':
+      return t.progressReset;
+  }
+}
 
 export default function Settings() {
   const settings = useStore((s) => s.settings);
+  const t = useT();
   const fileRef = useRef<HTMLInputElement>(null);
-  const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
+  const [msg, setMsg] = useState<Note | null>(null);
 
   const onImport = async (f?: File | null) => {
     if (!f) return;
     try {
       const text = await readFileText(f);
-      if (!confirm('Восстановить резервную копию? Текущая библиотека и прогресс будут заменены.')) return;
+      if (!confirm(t.confirmRestore)) return;
       const st = importBackup(text);
-      setMsg({ ok: true, text: `Резервная копия восстановлена: дебютов — ${Object.keys(st.openings).length}, записей истории — ${st.history.length}.` });
+      setMsg({ k: 'restored', openings: Object.keys(st.openings).length, history: st.history.length });
     } catch (e) {
-      setMsg({ ok: false, text: 'Не удалось прочитать файл: ' + (e as Error).message });
+      setMsg({ k: 'readFailed', error: e });
     } finally {
       if (fileRef.current) fileRef.current.value = '';
     }
@@ -34,90 +53,103 @@ export default function Settings() {
 
   return (
     <div className="page narrow">
-      <h1>Настройки</h1>
+      <h1>{t.settingsTitle}</h1>
 
       <div className="card form">
-        <h2>Оформление</h2>
-        <label>
-          Тема
-          <div className="segmented">
-            {(['system', 'light', 'dark'] as ThemeMode[]).map((t) => (
-              <button key={t} className={settings.theme === t ? 'on' : ''} onClick={() => updateSettings({ theme: t })}>
-                {t === 'system' ? 'Как в системе' : t === 'light' ? '☀ Светлая' : '☾ Тёмная'}
-              </button>
-            ))}
-          </div>
-        </label>
-        <label>
-          Цвет доски
-          <div className="row gap wrap">
-            {(Object.keys(BOARD_THEMES) as BoardTheme[]).map((t) => (
-              <button
-                key={t}
-                className={`swatch ${settings.boardTheme === t ? 'on' : ''}`}
-                onClick={() => updateSettings({ boardTheme: t })}
-                title={THEME_NAMES[t]}
-                aria-label={THEME_NAMES[t]}
-              >
-                <span style={{ background: BOARD_THEMES[t].light }} />
-                <span style={{ background: BOARD_THEMES[t].dark }} />
-                <span style={{ background: BOARD_THEMES[t].dark }} />
-                <span style={{ background: BOARD_THEMES[t].light }} />
-              </button>
-            ))}
-          </div>
-        </label>
-        <Toggle k="showDests" label="Подсвечивать доступные ходы" />
-        <Toggle k="showCoords" label="Показывать координаты" />
-        <Toggle k="animations" label="Анимация ходов" />
-        <Toggle k="sound" label="Звуки" />
+        <h2>{t.language}</h2>
+        <div className="segmented" role="group" aria-label={t.language} data-testid="settings-lang">
+          {LANGS.map((l) => (
+            <button key={l.code} lang={l.code} className={settings.lang === l.code ? 'on' : ''} aria-pressed={settings.lang === l.code} onClick={() => updateSettings({ lang: l.code })}>
+              {l.label}
+            </button>
+          ))}
+        </div>
       </div>
 
       <div className="card form">
-        <h2>Резервная копия</h2>
-        <p className="muted small">Все данные хранятся только в этом браузере. Сохраните копию библиотеки и прогресса в файл, чтобы перенести их на другое устройство.</p>
+        <h2>{t.appearance}</h2>
+        <label>
+          {t.theme}
+          <div className="segmented">
+            {(['system', 'light', 'dark'] as ThemeMode[]).map((m) => (
+              <button key={m} className={settings.theme === m ? 'on' : ''} onClick={() => updateSettings({ theme: m })}>
+                {m === 'system' ? t.themeSystem : m === 'light' ? t.themeLight : t.themeDark}
+              </button>
+            ))}
+          </div>
+        </label>
+        <label>
+          {t.boardColor}
+          <div className="row gap wrap">
+            {(Object.keys(BOARD_THEMES) as BoardTheme[]).map((b) => (
+              <button
+                key={b}
+                className={`swatch ${settings.boardTheme === b ? 'on' : ''}`}
+                onClick={() => updateSettings({ boardTheme: b })}
+                title={t.boardThemes[b]}
+                aria-label={t.boardThemes[b]}
+              >
+                <span style={{ background: BOARD_THEMES[b].light }} />
+                <span style={{ background: BOARD_THEMES[b].dark }} />
+                <span style={{ background: BOARD_THEMES[b].dark }} />
+                <span style={{ background: BOARD_THEMES[b].light }} />
+              </button>
+            ))}
+          </div>
+        </label>
+        <Toggle k="showDests" label={t.optShowDests} />
+        <Toggle k="showCoords" label={t.optShowCoords} />
+        <Toggle k="animations" label={t.optAnimations} />
+        <Toggle k="sound" label={t.optSound} />
+      </div>
+
+      <div className="card form">
+        <h2>{t.backupTitle}</h2>
+        <p className="muted small">{t.backupHelp}</p>
         <div className="row gap wrap">
           <button className="btn primary" onClick={() => downloadText(`debuty-backup-${today()}.json`, exportBackup(), 'application/json')}>
-            ⬇ Скачать резервную копию
+            {t.backupDownload}
           </button>
           <input ref={fileRef} type="file" accept=".json,application/json" hidden onChange={(e) => onImport(e.target.files?.[0])} />
-          <button className="btn" onClick={() => fileRef.current?.click()}>⬆ Восстановить из файла</button>
+          <button className="btn" onClick={() => fileRef.current?.click()}>{t.backupRestore}</button>
         </div>
-        {msg && <div className={`feedback ${msg.ok ? 'fb-ok' : 'fb-error'}`}>{msg.text}</div>}
+        {msg && <div className={`feedback ${msg.k === 'readFailed' ? 'fb-error' : 'fb-ok'}`}>{noteText(t, msg)}</div>}
       </div>
 
       <div className="card form">
-        <h2>Данные</h2>
+        <h2>{t.dataTitle}</h2>
         <div className="row gap wrap">
           <button
             className="btn"
             onClick={() => {
               const n = restoreSeeds();
-              setMsg({ ok: true, text: n ? `Добавлено стандартных дебютов: ${n}` : 'Все стандартные дебюты уже есть в библиотеке.' });
+              setMsg({ k: 'seeds', n });
             }}
           >
-            ↺ Вернуть стандартные дебюты
+            {t.restoreSeeds}
           </button>
           <button
             className="btn danger-ghost"
             onClick={() => {
-              if (confirm('Сбросить весь прогресс и историю тренировок? Библиотека дебютов сохранится.')) {
+              if (confirm(t.confirmReset)) {
                 resetProgress();
-                setMsg({ ok: true, text: 'Прогресс сброшен.' });
+                setMsg({ k: 'reset' });
               }
             }}
           >
-            Сбросить прогресс
+            {t.resetProgress}
           </button>
         </div>
       </div>
 
       <div className="card form">
-        <h2>Установка на телефон</h2>
+        <h2>{t.installTitle}</h2>
         <p className="small">
-          <b>iPhone (Safari):</b> кнопка «Поделиться» → «На экран „Домой“».<br />
-          <b>Android (Chrome):</b> меню ⋮ → «Установить приложение» или «Добавить на главный экран».<br />
-          После первого открытия приложение работает и без интернета.
+          <b>{t.installIphone}</b> {t.installIphoneText}
+          <br />
+          <b>{t.installAndroid}</b> {t.installAndroidText}
+          <br />
+          {t.installOffline}
         </p>
       </div>
     </div>
