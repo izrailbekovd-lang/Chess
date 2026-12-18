@@ -1,6 +1,9 @@
 import { useEffect, useState } from 'react';
 import { addMove, createOpening, type Opening, type Side } from '../tree';
 import { FAMILY_NAMES, POPULAR, VARIATION_ALIASES_RU } from './popular';
+import { translateVariation } from './variationNames';
+
+export { translateVariation, translateLibraryLabel, translateOpeningName } from './variationNames';
 
 const ALIAS_KEYS = Object.keys(VARIATION_ALIASES_RU).map((k) => [k, new RegExp(`(^|[^\\p{L}])${k}($|[^\\p{L}])`, 'u')] as const);
 
@@ -126,7 +129,8 @@ export function buildLibrary(raw: RawData): Library {
   const haystack = entries.map((e) => {
     const tr = FAMILY_NAMES[e.family];
     const aliases = ALIAS_KEYS.filter(([, re]) => re.test(e.name)).map(([k]) => VARIATION_ALIASES_RU[k]);
-    return normalizeText([e.name, tr?.ru ?? '', tr?.uz ?? '', e.eco, ...aliases].join(' | '));
+    const vr = e.variation ? [translateVariation(e.variation, 'ru'), translateVariation(e.variation, 'uz')] : [];
+    return normalizeText([e.name, tr?.ru ?? '', tr?.uz ?? '', e.eco, ...vr, ...aliases].join(' | '));
   });
 
   return { source: raw.source, commit: raw.commit, license: raw.license, entries, groups, groupById, groupOfFamily, haystack };
@@ -173,6 +177,11 @@ export type NameLang = 'ru' | 'uz' | 'en';
 export function familyName(family: string, lang: NameLang): string {
   if (lang === 'en') return family;
   return FAMILY_NAMES[family]?.[lang] ?? family;
+}
+
+/** Variation part of an entry in the given language (unknown parts stay in English). */
+export function variationName(e: LibEntry, lang: NameLang): string {
+  return lang === 'en' ? e.variation : translateVariation(e.variation, lang);
 }
 
 export function hasTranslation(family: string, lang: NameLang): boolean {

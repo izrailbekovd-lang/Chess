@@ -2,6 +2,7 @@ import { useStore, getState } from '../lib/store';
 import type { Opening } from '../lib/tree';
 import type { PgnError, PgnWarning } from '../lib/pgn';
 import { CONTENT } from './content';
+import { translateLibraryLabel } from '../lib/library/variationNames';
 import { ru, type Dict } from './ru';
 import { uz } from './uz';
 
@@ -46,7 +47,8 @@ export function openingDesc(o: Opening, lang: Lang): string | undefined {
 }
 
 export function nodeComment(o: Opening, nodeId: string, lang: Lang): string | undefined {
-  return builtinText(o, o.nodes[nodeId]?.comment, lang);
+  const text = builtinText(o, o.nodes[nodeId]?.comment, lang);
+  return text ? translateLibraryLabel(text, lang) : text;
 }
 
 export function pgnErrorText(t: Dict, e: PgnError): string {
