@@ -108,7 +108,10 @@ export default function Library({ initialFilter }: { initialFilter?: string | nu
         return matchesFirstMove(g, filter);
     }
   };
-  let groups = lib.groups.filter(pass);
+  // alphabetical by the name shown in the current language (quotes ignored)
+  const sortKey = (g: LibGroup) => groupTitle(g, lang).replace(/[«»]/g, '');
+  const collator = new Intl.Collator(lang);
+  let groups = lib.groups.filter(pass).sort((a, b) => collator.compare(sortKey(a), sortKey(b)));
   if (filter === 'recent') groups = recent.map((id) => lib.groupById.get(id)).filter((g): g is LibGroup => !!g && pass(g));
   if (filter === 'fav') groups = favorites.map((id) => lib.groupById.get(id)).filter((g): g is LibGroup => !!g && pass(g));
   if (result) groups.sort((a, b) => (result.groups.get(b.id) ?? 0) - (result.groups.get(a.id) ?? 0));
