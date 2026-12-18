@@ -1,0 +1,155 @@
+import type { Side } from '../tree';
+
+/**
+ * The curated "popular" collection. Every name below exists in the Lichess data
+ * (checked by tests); a group may join several Lichess families, e.g. the
+ * King's Gambit is split there into "King's Gambit", "...Accepted" and "...Declined".
+ */
+export interface PopularDef {
+  id: string;
+  side: Side;
+  families: string[];
+}
+
+export const POPULAR: PopularDef[] = [
+  { id: 'italian', side: 'w', families: ['Italian Game'] },
+  { id: 'ruy-lopez', side: 'w', families: ['Ruy Lopez'] },
+  { id: 'scotch', side: 'w', families: ['Scotch Game'] },
+  { id: 'vienna', side: 'w', families: ['Vienna Game', 'Vienna Gambit'] },
+  { id: 'kings-gambit', side: 'w', families: ["King's Gambit", "King's Gambit Accepted", "King's Gambit Declined"] },
+  { id: 'queens-gambit', side: 'w', families: ["Queen's Gambit", "Queen's Gambit Accepted", "Queen's Gambit Declined"] },
+  { id: 'london', side: 'w', families: ['London System'] },
+  { id: 'english', side: 'w', families: ['English Opening'] },
+  { id: 'reti', side: 'w', families: ['Réti Opening'] },
+  { id: 'catalan', side: 'w', families: ['Catalan Opening'] },
+  { id: 'sicilian', side: 'b', families: ['Sicilian Defense'] },
+  { id: 'french', side: 'b', families: ['French Defense'] },
+  { id: 'caro-kann', side: 'b', families: ['Caro-Kann Defense'] },
+  { id: 'pirc', side: 'b', families: ['Pirc Defense'] },
+  { id: 'scandinavian', side: 'b', families: ['Scandinavian Defense'] },
+  { id: 'alekhine', side: 'b', families: ['Alekhine Defense'] },
+  { id: 'kings-indian', side: 'b', families: ["King's Indian Defense"] },
+  { id: 'nimzo-indian', side: 'b', families: ['Nimzo-Indian Defense'] },
+  { id: 'grunfeld', side: 'b', families: ['Grünfeld Defense'] },
+  { id: 'queens-indian', side: 'b', families: ["Queen's Indian Defense"] },
+  { id: 'slav', side: 'b', families: ['Slav Defense'] },
+  { id: 'dutch', side: 'b', families: ['Dutch Defense'] },
+  { id: 'benoni', side: 'b', families: ['Benoni Defense'] },
+];
+
+/**
+ * Established Russian names of opening families (English Lichess name → Russian).
+ * Only well-known names are listed; anything else is shown in the original with its ECO code.
+ * Uzbek names are given only for the terms the app already used before (built-in openings); otherwise the original is shown.
+ */
+export const FAMILY_NAMES: Record<string, { ru: string; uz?: string }> = {
+  'Italian Game': { ru: 'Итальянская партия', uz: 'Italyan partiyasi' },
+  'Ruy Lopez': { ru: 'Испанская партия', uz: 'Ispan partiyasi' },
+  'Scotch Game': { ru: 'Шотландская партия' },
+  'Vienna Game': { ru: 'Венская партия' },
+  'Vienna Gambit': { ru: 'Венский гамбит' },
+  "King's Gambit": { ru: 'Королевский гамбит' },
+  "King's Gambit Accepted": { ru: 'Королевский гамбит (принятый)' },
+  "King's Gambit Declined": { ru: 'Королевский гамбит (отказанный)' },
+  "Queen's Gambit": { ru: 'Ферзевый гамбит', uz: 'Farzin gambiti' },
+  "Queen's Gambit Accepted": { ru: 'Принятый ферзевый гамбит' },
+  "Queen's Gambit Declined": { ru: 'Отказанный ферзевый гамбит' },
+  'London System': { ru: 'Лондонская система', uz: 'London tizimi' },
+  'English Opening': { ru: 'Английское начало' },
+  'Réti Opening': { ru: 'Дебют Рети' },
+  'Catalan Opening': { ru: 'Каталонское начало' },
+  'Sicilian Defense': { ru: 'Сицилианская защита', uz: 'Sitsiliya himoyasi' },
+  'French Defense': { ru: 'Французская защита' },
+  'Caro-Kann Defense': { ru: 'Защита Каро — Канн', uz: 'Karo-Kann himoyasi' },
+  'Pirc Defense': { ru: 'Защита Пирца' },
+  'Scandinavian Defense': { ru: 'Скандинавская защита' },
+  'Alekhine Defense': { ru: 'Защита Алехина' },
+  "King's Indian Defense": { ru: 'Староиндийская защита' },
+  'Nimzo-Indian Defense': { ru: 'Защита Нимцовича (нимцо-индийская)' },
+  'Grünfeld Defense': { ru: 'Защита Грюнфельда' },
+  "Queen's Indian Defense": { ru: 'Новоиндийская защита' },
+  'Slav Defense': { ru: 'Славянская защита', uz: 'Slavyan himoyasi' },
+  'Semi-Slav Defense': { ru: 'Полуславянская защита' },
+  'Dutch Defense': { ru: 'Голландская защита' },
+  'Benoni Defense': { ru: 'Защита Бенони' },
+  "Petrov's Defense": { ru: 'Русская партия (защита Петрова)' },
+  'Four Knights Game': { ru: 'Партия четырёх коней' },
+  'Three Knights Opening': { ru: 'Партия трёх коней' },
+  'Philidor Defense': { ru: 'Защита Филидора' },
+  "Bishop's Opening": { ru: 'Дебют слона' },
+  'Modern Defense': { ru: 'Современная защита' },
+  'Bird Opening': { ru: 'Дебют Берда' },
+  "King's Indian Attack": { ru: 'Староиндийская атака' },
+  'Tarrasch Defense': { ru: 'Защита Тарраша' },
+  'Center Game': { ru: 'Центральный дебют' },
+  'Ponziani Opening': { ru: 'Дебют Понциани' },
+  'Trompowsky Attack': { ru: 'Атака Тромповского' },
+  'Benko Gambit': { ru: 'Волжский гамбит (гамбит Бенко)' },
+  'Danish Gambit': { ru: 'Датский гамбит' },
+  'Latvian Gambit': { ru: 'Латышский гамбит' },
+  'Englund Gambit': { ru: 'Гамбит Энглунда' },
+  'Blackmar-Diemer Gambit': { ru: 'Гамбит Блэкмара — Димера' },
+  'Torre Attack': { ru: 'Атака Торре' },
+  'Colle System': { ru: 'Система Колле' },
+  "Queen's Pawn Game": { ru: 'Дебют ферзевой пешки' },
+  "King's Pawn Game": { ru: 'Дебют королевской пешки' },
+  'Zukertort Opening': { ru: 'Дебют Цукерторта' },
+  'Bogo-Indian Defense': { ru: 'Защита Боголюбова' },
+  'Nimzo-Larsen Attack': { ru: 'Дебют Нимцовича — Ларсена' },
+  'Polish Opening': { ru: 'Дебют Сокольского (польский дебют)' },
+};
+
+/**
+ * Russian spellings of common variation names (surnames and established terms), used only as extra
+ * search words so that «Найдорф» finds "Najdorf". They are not shown as names in the interface.
+ */
+export const VARIATION_ALIASES_RU: Record<string, string> = {
+  Najdorf: 'Найдорф',
+  Dragon: 'Дракон',
+  Scheveningen: 'Схевенинген',
+  Sveshnikov: 'Свешников',
+  Taimanov: 'Тайманов',
+  Kan: 'Кан',
+  Alapin: 'Алапин',
+  Rossolimo: 'Россолимо',
+  'Smith-Morra': 'Смит-Морра',
+  Berlin: 'Берлинская',
+  Marshall: 'Маршалл',
+  Winawer: 'Винавер',
+  Tarrasch: 'Тарраш',
+  Rubinstein: 'Рубинштейн',
+  Panov: 'Панов',
+  Evans: 'Эванс',
+  'Two Knights': 'Два коня',
+  'Fried Liver': 'Жареная печёнка',
+  Petrov: 'Петров',
+  Philidor: 'Филидор',
+  Benko: 'Бенько',
+  Budapest: 'Будапешт',
+  Botvinnik: 'Ботвинник',
+  Meran: 'Меран',
+  'Sämisch': 'Земиш',
+  Averbakh: 'Авербах',
+  Leningrad: 'Ленинградский',
+  Stonewall: 'Стонвол',
+  Fianchetto: 'Фианкетто',
+  Exchange: 'Разменный',
+  Accelerated: 'Ускоренный',
+  Polugaevsky: 'Полугаевский',
+  Poisoned: 'Отравленная',
+  Steinitz: 'Стейниц',
+  Chigorin: 'Чигорин',
+  Albin: 'Альбин',
+  Schliemann: 'Шлиман',
+  Giuoco: 'Джуоко',
+  Pianissimo: 'Пианиссимо',
+  Richter: 'Рихтер',
+  Rauzer: 'Раузер',
+  Yugoslav: 'Югославская',
+  'Maróczy': 'Мароци',
+  Smyslov: 'Смыслов',
+  Tartakower: 'Тартаковер',
+  Karpov: 'Карпов',
+  Alekhine: 'Алехин',
+  Nimzowitsch: 'Нимцович',
+};

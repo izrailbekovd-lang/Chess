@@ -15,6 +15,10 @@ export interface MoveNode {
   parent: string | null;
   children: string[];
   comment?: string;
+  /** marked by the user as a favourite position */
+  favorite?: boolean;
+  /** library entries ending at this node (library trees only, not stored) */
+  entries?: number[];
 }
 
 export interface Opening {
@@ -27,6 +31,10 @@ export interface Opening {
   createdAt: number;
   updatedAt: number;
   builtin?: boolean;
+  /** temporary tree built from the opening library (not part of the repertoire) */
+  library?: boolean;
+  /** library group the opening was added from */
+  libraryGroup?: string;
 }
 
 let counter = 0;

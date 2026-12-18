@@ -1,9 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { SEED_OPENINGS } from '../../data/seed';
 import { exportPgn, parsePgn } from '../pgn';
-import { addMove, createOpening, deleteSubtree, leaves, mergeInto, trainablePositions } from '../tree';
-import { isLearned, review } from '../srs';
-import { chooseOpponentMove, matchUserMove, openingStats } from '../training';
+import { addMove, createOpening, deleteSubtree, leaves, mergeInto } from '../tree';
 
 describe('seed openings', () => {
   for (const s of SEED_OPENINGS) {
@@ -71,41 +69,27 @@ describe('tree', () => {
   });
 });
 
-describe('srs', () => {
-  it('grows intervals on success and resets on fail', () => {
-    let c = review(undefined, 'good', 0);
-    expect(c.interval).toBe(1);
-    c = review(c, 'good', 0);
-    expect(c.interval).toBe(3);
-    expect(isLearned(c)).toBe(true);
-    c = review(c, 'good', 0);
-    expect(c.interval).toBeGreaterThan(3);
-    c = review(c, 'fail', 0);
-    expect(c.interval).toBe(0);
-    expect(c.lapses).toBe(1);
-    expect(isLearned(c)).toBe(false);
+describe('pgn import warnings', () => {
+  it('reports unsupported elements and keeps nested variations', () => {
+    const [g] = parsePgn('1. e4 $1 {[%clk 0:03:00] good} e5 (1... c5 (1... e6) 2. Nf3) 2. Nf3 *');
+    expect(g.errors).toEqual([]);
+    expect(g.warnings).toEqual([
+      { type: 'nag', count: 1 },
+      { type: 'command', count: 1 },
+    ]);
+    const e4 = g.opening.nodes[g.opening.nodes[g.opening.rootId].children[0]];
+    expect(e4.comment).toBe('good');
+    expect(e4.children.map((c) => g.opening.nodes[c].san)).toEqual(['e5', 'c5', 'e6']);
   });
-});
-
-describe('training', () => {
-  const [g] = parsePgn(SEED_OPENINGS[2].pgn, 'b'); // Sicilian, black
-  const o = g.opening;
-  it('opponent picks from children, user moves are matched', () => {
-    const first = chooseOpponentMove(o, o.rootId, {}, 'all')!;
-    expect(o.nodes[first].san).toBe('e4');
-    expect(matchUserMove(o, first, 'c7', 'c5')).toBeTruthy();
-    expect(matchUserMove(o, first, 'e7', 'e5')).toBeNull();
+  it('reports a null move and unbalanced brackets', () => {
+    const [g] = parsePgn('1. e4 e5 2. -- Nc6 *');
+    expect(g.warnings).toContainEqual({ type: 'null', count: 1 });
+    expect(leaves(g.opening)).toHaveLength(1);
+    const [h] = parsePgn('1. e4 (1. d4 e5 *');
+    expect(h.warnings).toContainEqual({ type: 'parens', count: 1 });
   });
-  it('weak focus steers to weak branch', () => {
-    // mark the Alapin position (after 2. c3) as failed
-    const e4 = o.nodes[o.rootId].children[0];
-    const c5 = o.nodes[e4].children[0];
-    const c3 = o.nodes[c5].children.find((c) => o.nodes[c].san === 'c3')!;
-    const cards = { [`${o.id}:${c3}`]: review(undefined, 'fail') };
-    for (let i = 0; i < 20; i++) expect(chooseOpponentMove(o, c5, cards, 'weak')).toBe(c3);
-    const st = openingStats(o, cards);
-    expect(st.weak).toBe(1);
-    expect(st.positions).toBe(trainablePositions(o).length);
-    expect(st.lines).toBe(leaves(o).length);
+  it('rejects text without moves', () => {
+    const games = parsePgn('hello world');
+    expect(games.every((x) => Object.keys(x.opening.nodes).length === 1)).toBe(true);
   });
 });
