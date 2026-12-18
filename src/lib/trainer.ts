@@ -95,24 +95,61 @@ export function needWeights(scope: Scope, cardOf: (nodeId: string) => Card | und
   return memo;
 }
 
+/** Ends of the lines inside the scope: the positions where a training line stops. */
+export function scopeLeaves(scope: Scope): string[] {
+  const out: string[] = [];
+  const walk = (id: string) => {
+    const kids = allowedChildren(scope, id);
+    if (!kids.length) {
+      if (id !== scope.opening.rootId) out.push(id);
+      return;
+    }
+    kids.forEach(walk);
+  };
+  walk(scope.opening.rootId);
+  return out;
+}
+
+/** Number of line ends under nodeId (inside the scope) that are not in `played`. */
+export function unplayedUnder(scope: Scope, nodeId: string, played: ReadonlySet<string>): number {
+  const kids = allowedChildren(scope, nodeId);
+  if (!kids.length) return played.has(nodeId) ? 0 : 1;
+  return kids.reduce((a, k) => a + unplayedUnder(scope, k, played), 0);
+}
+
+/**
+ * Opponent reply. With `played` (line ends already trained in this session) the opponent
+ * steers towards lines that have not been played yet: only replies that still lead to such lines are
+ * considered; among them 'random' picks uniformly, 'weak' uses the need weights.
+ */
 export function chooseOpponent(
   scope: Scope,
   nodeId: string,
   mode: OpponentMode,
   weights?: Record<string, number>,
   rnd = Math.random,
+  played?: ReadonlySet<string>,
 ): string | null {
-  const kids = allowedChildren(scope, nodeId);
+  let kids = allowedChildren(scope, nodeId);
   if (!kids.length) return null;
-  if (mode === 'random' || !weights) return kids[Math.floor(rnd() * kids.length)];
-  const ws = kids.map((k) => (weights[k] ?? 0) + 0.1);
+  if (played) {
+    const fresh = kids.filter((k) => unplayedUnder(scope, k, played) > 0);
+    if (fresh.length) kids = fresh;
+  }
+  const ws = mode === 'weak' && weights ? kids.map((k) => (weights[k] ?? 0) + 0.1) : kids.map(() => 1);
   const total = ws.reduce((a, b) => a + b, 0);
   let r = rnd() * total;
   for (let i = 0; i < kids.length; i++) {
     r -= ws[i];
-    if (r <= 0) return kids[i];
+    if (r < 0) return kids[i];
   }
   return kids[kids.length - 1];
+}
+
+/** Prepared moves for the user, the ones leading to lines not yet played first (for hints). */
+export function orderByFresh(scope: Scope, kids: string[], played: ReadonlySet<string>): string[] {
+  const f = new Map(kids.map((k) => [k, unplayedUnder(scope, k, played)]));
+  return [...kids].sort((a, b) => Number(f.get(b)! > 0) - Number(f.get(a)! > 0));
 }
 
 /** Staged hint: 1 = which piece moves, 2 = target square, 3 = the full move. */

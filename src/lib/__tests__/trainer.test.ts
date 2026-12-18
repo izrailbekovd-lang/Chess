@@ -3,8 +3,8 @@ import { positionKey } from '../chess/position';
 import { parsePgn } from '../pgn';
 import { blackCoverage, cardId, mistakesQueue, openingStats, quickQueue, repIndex, todayQueue } from '../repertoire';
 import { review } from '../srs';
-import { allowedChildren, checkUserMove, chooseOpponent, gradeOf, hintInfo, makeScope, needWeights, variationOptions } from '../trainer';
-import { pathTo, type Opening } from '../tree';
+import { allowedChildren, checkUserMove, chooseOpponent, gradeOf, hintInfo, makeScope, needWeights, orderByFresh, scopeLeaves, unplayedUnder, variationOptions } from '../trainer';
+import { pathTo, turnOf, type Opening } from '../tree';
 
 function tree(pgn: string, side: 'w' | 'b'): Opening {
   const [g] = parsePgn(pgn, side);
@@ -69,6 +69,26 @@ describe('line training', () => {
     let hits = 0;
     for (let i = 0; i < 200; i++) if (chooseOpponent(sc, c5, 'weak', w) === c3) hits++;
     expect(hits).toBeGreaterThan(120);
+  });
+  it('next lines go through every line once before repeating', () => {
+    for (const side of ['w', 'b'] as const) {
+      const sc = makeScope(sicilian, side);
+      const leaves = scopeLeaves(sc);
+      expect(leaves.length).toBeGreaterThan(3);
+      const played = new Set<string>();
+      for (let line = 0; line < leaves.length; line++) {
+        let id = sicilian.rootId;
+        for (;;) {
+          const kids = allowedChildren(sc, id);
+          if (!kids.length) break;
+          // the user follows the first suggested move (the hint puts unplayed branches first)
+          id = turnOf(sicilian.nodes[id].fen) === side ? orderByFresh(sc, kids, played)[0] : chooseOpponent(sc, id, 'random', undefined, Math.random, played)!;
+        }
+        expect(played.has(id)).toBe(false);
+        played.add(id);
+      }
+      expect(unplayedUnder(sc, sicilian.rootId, played)).toBe(0);
+    }
   });
   it('staged hints and grading', () => {
     const o = sicilian;
