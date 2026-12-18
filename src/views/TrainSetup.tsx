@@ -3,12 +3,14 @@ import { Empty, Loading, SideBadge, SidePicker } from '../components/ui';
 import { navigate } from '../lib/router';
 import { variationOptions, type OpponentMode } from '../lib/trainer';
 import type { Side } from '../lib/tree';
-import { useT } from '../i18n';
+import { useLang, useT } from '../i18n';
+import { translateLibraryLabel } from '../lib/library/variationNames';
 import { useTrainTree } from './trainScope';
 
 /** Choose variation (or group), colour and opponent behaviour, then start. */
 export default function TrainSetup({ query }: { query: URLSearchParams }) {
   const t = useT();
+  const lang = useLang();
   const tt = useTrainTree(query);
   const randomMode = query.get('mode') === 'random';
   const [side, setSide] = useState<Side | null>(null);
@@ -36,7 +38,7 @@ export default function TrainSetup({ query }: { query: URLSearchParams }) {
   const chosenSide = side ?? tt.side;
   const labelOf = (id: string) => {
     const n = tree.nodes[id];
-    return n?.comment && tree.library ? n.comment.split(' / ')[0] : '';
+    return n?.comment && tree.library ? translateLibraryLabel(n.comment.split(' / ')[0], lang) : '';
   };
 
   const start = () => {

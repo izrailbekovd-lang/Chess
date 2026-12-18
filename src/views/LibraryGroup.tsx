@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Empty, Loading, Modal, SidePicker } from '../components/ui';
-import { ecoRange, familyName, groupBranches, groupTitle, movesText, useLibrary, type Library, type LibGroup } from '../lib/library';
+import { ecoRange, familyName, groupBranches, groupTitle, movesText, translateVariation, useLibrary, variationName, type Library, type LibGroup } from '../lib/library';
 import { addLibraryLines, findGroupOpening } from '../lib/repertoireActions';
 import { navigate } from '../lib/router';
 import { markRecentGroup, toggleFavoriteGroup, useStore } from '../lib/store';
@@ -144,7 +144,7 @@ export default function LibraryGroupView({ groupId }: { groupId: string }) {
             <section key={b.id} className="card branch">
               <button className="branch-head" onClick={() => toggleOpen(b.id)} aria-expanded={isOpen}>
                 <span className="minw0">
-                  <b className="ellipsis">{b.name || familyName(b.family, lang)}</b>
+                  <b className="ellipsis" title={b.name || b.family}>{b.name ? translateVariation(b.name, lang) : familyName(b.family, lang)}</b>
                   <small className="muted ellipsis">{b.name && g.families.length > 1 ? `${b.family} · ` : ''}{movesText(head.san)}</small>
                 </span>
                 <span className="muted small nowrap">{t.variationsCount(b.entries.length)} {isOpen ? '▴' : '▾'}</span>
@@ -158,7 +158,7 @@ export default function LibraryGroupView({ groupId }: { groupId: string }) {
                         <input type="checkbox" checked={selected.has(i)} onChange={() => toggle(i)} aria-label={t.selectVariation} />
                         <span className="eco">{e.eco}</span>
                         <div className="minw0 grow">
-                          <div className="ellipsis">{e.variation || e.name}</div>
+                          <div className="ellipsis" title={e.name}>{e.variation ? variationName(e, lang) : familyName(e.family, lang)}</div>
                           <div className="mono small muted ellipsis">{movesText(e.san)}</div>
                           {e.children.length > 0 && <div className="small muted">{t.continuationsCount(e.children.length)}</div>}
                         </div>

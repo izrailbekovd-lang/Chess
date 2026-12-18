@@ -4,6 +4,7 @@ import {
   ecoRange,
   familyName,
   groupTitle,
+  variationName,
   matchesFirstMove,
   movesText,
   searchLibrary,
@@ -195,7 +196,7 @@ export default function Library({ initialFilter }: { initialFilter?: string | nu
                 <div key={i} className="entry-row" data-testid="entry-row">
                   <span className="eco">{e.eco}</span>
                   <div className="minw0 grow">
-                    <div className="ellipsis"><b>{familyName(e.family, lang)}</b>{e.variation ? `: ${e.variation}` : ''}</div>
+                    <div className="ellipsis" title={e.name}><b>{familyName(e.family, lang)}</b>{e.variation ? `: ${variationName(e, lang)}` : ''}</div>
                     <div className="mono small muted ellipsis">{movesText(e.san)}</div>
                   </div>
                   <button className="btn small" onClick={() => navigate(`library/study/${g.id}?e=${i}`)}>{t.studyBtnShort}</button>
