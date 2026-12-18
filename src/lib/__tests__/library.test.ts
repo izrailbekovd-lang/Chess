@@ -29,6 +29,8 @@ describe('opening library (Lichess chess-openings)', () => {
     const families = new Set(lib.entries.map((e) => e.family));
     for (const p of POPULAR) for (const f of p.families) expect(families.has(f), f).toBe(true);
     for (const f of Object.keys(FAMILY_NAMES)) expect(families.has(f), f).toBe(true);
+    // every family in the data has a Russian and an Uzbek name
+    for (const f of families) expect(FAMILY_NAMES[f]?.ru && FAMILY_NAMES[f]?.uz, f).toBeTruthy();
     expect(lib.groups.filter((g) => g.popular)).toHaveLength(POPULAR.length);
     // each entry belongs to exactly one group
     expect(lib.groups.reduce((a, g) => a + g.entries.length, 0)).toBe(lib.entries.length);
