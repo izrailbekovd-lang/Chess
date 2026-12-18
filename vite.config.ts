@@ -1,3 +1,4 @@
+/// <reference types="vitest/config" />
 import react from '@vitejs/plugin-react';
 import { defineConfig } from 'vite';
 import { VitePWA } from 'vite-plugin-pwa';
@@ -5,6 +6,8 @@ import { VitePWA } from 'vite-plugin-pwa';
 // base './' lets the app be hosted from any sub-path (e.g. GitHub Pages)
 export default defineConfig({
   base: './',
+  // unit tests only; browser tests in e2e/ run with Playwright
+  test: { include: ['src/**/*.test.{ts,tsx}'] },
   plugins: [
     react(),
     VitePWA({

@@ -9,6 +9,8 @@
     "lint": "oxlint",
     "preview": "vite preview --host",
     "test": "vitest run",
+    "test:e2e": "playwright test",
+    "test:e2e:ui": "playwright test --ui",
     "icons": "node scripts/make-icons.cjs",
     "openings": "node scripts/build-openings.mjs"
   },
@@ -19,6 +21,7 @@
     "react-dom": "^19.3.1"
   },
   "devDependencies": {
+    "@playwright/test": "^1.66.1",
     "@types/node": "^26.6.12",
     "@types/react": "^19.3.3",
     "@types/react-dom": "^19.3.0",

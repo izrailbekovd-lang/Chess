@@ -63,6 +63,16 @@ npm run preview
 npm test
 ```
 
+Браузерные тесты интерфейса (Playwright) лежат в `e2e/`. Перед первым запуском установите браузер:
+
+```bash
+npx playwright install chromium
+npm run test:e2e        # все тесты, dev-сервер запускается сам
+npm run test:e2e:ui     # интерактивный режим
+```
+
+На каждый pull request их запускает workflow `.github/workflows/e2e.yml`.
+
 ## Телефон и установка
 
 Опубликованная версия: https://izrailbekovd-lang.github.io/Chess/ (обновляется после слияния в `main`
