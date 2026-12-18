@@ -81,6 +81,10 @@ export const uz: Dict = {
       ? `Sizning yurishingiz. Bu yerda ${n} ta to‘g‘ri davom bor — istalgani mos keladi.`
       : 'Sizning yurishingiz. Variant davomini toping.',
   opponentMoved: (san: string) => `Raqib: ${san}.`,
+  freshMoves: (k: number) => `Bu aylanada hali o‘tilmagan liniyalar ulardan ${k} tasidan boshlanadi — maslahat ularni birinchi ko‘rsatadi.`,
+  newRound: (n: number) => `Barcha ${n} ta liniya o‘tildi — yangi aylana boshlanadi.`,
+  singleLine: 'Tanlangan variantda bitta liniya bor, shuning uchun «Keyingi variant» uni takrorlaydi. Turli liniyalarni mashq qilish uchun butun debyutni yoki boshqa variantni tanlang.',
+  linesCovered: 'O‘tilgan liniyalar',
   opponentThinking: 'Raqib o‘ylamoqda…',
   opponentStarts: 'Raqib boshlaydi…',
   wrongMove: 'Yurish qoidaga mos, lekin u sizning variantingizda yo‘q. Yana urinib ko‘ring.',

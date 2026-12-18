@@ -15,7 +15,10 @@ import {
   hintInfo,
   makeScope,
   needWeights,
+  orderByFresh,
   pathText,
+  scopeLeaves,
+  unplayedUnder,
   type HintStage,
   type OpponentMode,
   type Scope,
@@ -47,6 +50,11 @@ interface S {
   fenOverride: string | null;
   replay: string[] | null;
   endReason: 'end' | 'noUserMove' | 'transposition' | null;
+  /** line ends already played in the current round of this session */
+  played: Set<string>;
+  /** number of lines in the scope */
+  total: number;
+  newRound: boolean;
 }
 
 export default function TrainLine({ query }: { query: URLSearchParams }) {
@@ -82,6 +90,9 @@ export default function TrainLine({ query }: { query: URLSearchParams }) {
     fenOverride: null,
     replay: null,
     endReason: null,
+    played: new Set(),
+    total: 0,
+    newRound: false,
   });
   const s = S.current;
 
@@ -128,6 +139,7 @@ export default function TrainLine({ query }: { query: URLSearchParams }) {
     s.targetSquares = [];
     s.arrows = [];
     s.lines += 1;
+    if (reason !== 'transposition' && s.scope && !allowedChildren(s.scope, s.nodeId).length) s.played.add(s.nodeId);
     s.session = addTally(s.session, s.line);
     record();
     const perfect = s.line.positions > 0 && s.line.correct === s.line.positions;
@@ -152,10 +164,13 @@ export default function TrainLine({ query }: { query: URLSearchParams }) {
       s.targetSquares = [];
       s.arrows = [];
       const prev = s.fb;
+      // several prepared moves: say how many of them still lead to lines not played in this round
+      const freshKids = kids.length > 1 ? kids.filter((k) => unplayedUnder(sc, k, s.played) > 0).length : 0;
+      const fresh = freshKids > 0 && freshKids < kids.length ? freshKids : undefined;
       s.fb =
         prev.kind === 'info' && prev.msg.k === 'opponent'
-          ? { kind: 'info', msg: { k: 'yourMove', n: kids.length, opp: prev.msg.san }, commentNode: prev.commentNode }
-          : { kind: 'info', msg: { k: 'yourMove', n: kids.length }, commentNode: node.id };
+          ? { kind: 'info', msg: { k: 'yourMove', n: kids.length, opp: prev.msg.san, fresh }, commentNode: prev.commentNode }
+          : { kind: 'info', msg: { k: 'yourMove', n: kids.length, fresh }, commentNode: node.id };
       force();
     } else {
       s.phase = 'opponent';
@@ -174,7 +189,7 @@ export default function TrainLine({ query }: { query: URLSearchParams }) {
     }
     if (!next) {
       const weights = opp === 'weak' ? needWeights(sc, cardOf) : undefined;
-      next = chooseOpponent(sc, s.nodeId, opp, weights);
+      next = chooseOpponent(sc, s.nodeId, opp, weights, Math.random, s.played);
     }
     if (!next) return endLine('end');
     const n = sc.opening.nodes[next];
@@ -190,6 +205,13 @@ export default function TrainLine({ query }: { query: URLSearchParams }) {
     clearTimers();
     if (!s.scope) return;
     s.replay = replay ? [...s.path] : null;
+    s.newRound = false;
+    if (!replay && unplayedUnder(s.scope, s.scope.opening.rootId, s.played) === 0) {
+      // every line of the scope was played: start a new round, but not with the line just played
+      const last = s.path[s.path.length - 1];
+      s.played = new Set(s.total > 1 && last ? [last] : []);
+      s.newRound = s.total > 1;
+    }
     s.line = zeroTally();
     s.recorded = false;
     s.marks = {};
@@ -213,6 +235,7 @@ export default function TrainLine({ query }: { query: URLSearchParams }) {
     }
     const tree: Opening = tt.tree!;
     s.scope = makeScope(tree, tt.side, focus);
+    s.total = scopeLeaves(s.scope).length;
     setLastTraining(`train/line?${query.toString()}`, `${tt.title} · ${tt.side === 'w' ? t.white : t.black}`);
     startLine(false);
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -290,7 +313,7 @@ export default function TrainLine({ query }: { query: URLSearchParams }) {
   const hint = (stage: HintStage) => {
     if (s.phase !== 'user' || !s.scope) return;
     const sc = s.scope;
-    const kids = allowedChildren(sc, s.nodeId);
+    const kids = orderByFresh(sc, allowedChildren(sc, s.nodeId), s.played);
     const h = hintInfo(sc.opening, kids);
     s.hintStage = Math.max(s.hintStage, stage) as HintStage;
     if (s.hintStage === 1) {
@@ -402,6 +425,8 @@ export default function TrainLine({ query }: { query: URLSearchParams }) {
 
           <div className={`feedback fb-${s.fb.kind}`} role="status" aria-live="polite" data-testid="feedback">
             <div>{feedbackText}</div>
+            {s.newRound && s.phase !== 'done' && <div className="fb-comment" data-testid="new-round">🔁 {t.newRound(s.total)}</div>}
+            {s.phase === 'done' && s.total === 1 && <div className="fb-comment" data-testid="single-line">ℹ️ {t.singleLine}</div>}
             {comment && <div className="fb-comment">{o.library ? '🏷 ' : '💬 '}{comment}</div>}
             {s.phase === 'done' && s.endReason === 'noUserMove' && tt.source === 'rep' && (
               <button className="btn small" onClick={() => navigate(`study/${o.id}?node=${s.nodeId}`)}>{t.addContinuation}</button>
@@ -427,6 +452,7 @@ export default function TrainLine({ query }: { query: URLSearchParams }) {
 
           <div className="session-summary">
             <span>{t.sessionLines}: <b>{s.lines}</b></span>
+            {s.total > 1 && <span data-testid="lines-covered">{t.linesCovered}: <b>{Math.min(s.played.size, s.total)}/{s.total}</b></span>}
             <span>{t.movesMade}: <b>{live.positions}</b></span>
             <span>{t.mistakes}: <b>{live.mistakes}</b></span>
             {acc !== null && <span>{t.accuracy}: <b>{acc}%</b></span>}

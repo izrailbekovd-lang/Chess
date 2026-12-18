@@ -9,7 +9,7 @@ export type PieceKey = keyof Dict['pieces'];
 /** Feedback is kept as data and turned into text when drawn, so a language switch updates it at once. */
 export type Msg =
   | { k: 'none' }
-  | { k: 'yourMove'; n: number; opp?: string }
+  | { k: 'yourMove'; n: number; opp?: string; fresh?: number }
   | { k: 'opponent'; san: string }
   | { k: 'opponentStarts' }
   | { k: 'wrong'; again: boolean }
@@ -33,7 +33,7 @@ export function msgText(t: Dict, m: Msg): string {
     case 'none':
       return '';
     case 'yourMove':
-      return (m.opp ? t.opponentMoved(m.opp) + ' ' : '') + t.yourMove(m.n);
+      return (m.opp ? t.opponentMoved(m.opp) + ' ' : '') + t.yourMove(m.n) + (m.fresh ? ' ' + t.freshMoves(m.fresh) : '');
     case 'opponent':
       return t.opponentMoved(m.san);
     case 'opponentStarts':
