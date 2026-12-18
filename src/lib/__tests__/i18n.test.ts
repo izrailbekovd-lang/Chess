@@ -40,9 +40,10 @@ describe('dictionaries', () => {
   });
 
   it('Russian plurals', () => {
-    expect(ru.mistakesCount(1)).toBe('1 сложная позиция');
-    expect(ru.mistakesCount(3)).toBe('3 сложные позиции');
-    expect(ru.mistakesCount(11)).toBe('11 сложных позиций');
+    expect(ru.mistakesCount(1)).toBe('1 позиция с ошибками');
+    expect(ru.mistakesCount(3)).toBe('3 позиции с ошибками');
+    expect(ru.mistakesCount(11)).toBe('11 позиций с ошибками');
+    expect(ru.variationsCount(22)).toBe('22 варианта');
     expect(ru.yourMove(5)).toContain('5 правильных продолжений');
   });
 });
@@ -80,7 +81,7 @@ describe('built-in content', () => {
 
   it('PGN errors are rendered in the chosen language', () => {
     const [g] = parsePgn('1. e4 Ke5 *');
-    expect(pgnErrorText(ru, g.errors[0])).toBe('Недопустимый ход «Ke5»');
-    expect(pgnErrorText(uz, g.errors[0])).toBe('Noto‘g‘ri yurish «Ke5»');
+    expect(pgnErrorText(ru, g.errors[0])).toBe('недопустимый ход «Ke5»');
+    expect(pgnErrorText(uz, g.errors[0])).toBe('noto‘g‘ri yurish «Ke5»');
   });
 });

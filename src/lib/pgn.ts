@@ -3,10 +3,14 @@ import { addMove, createOpening, START_FEN, turnOf, type Opening, type Side } fr
 /** Structured so the UI can show errors in the current language. */
 export type PgnError = { type: 'illegal'; san: string } | { type: 'fen' };
 
+/** Elements of the PGN standard that are skipped on import (reported to the user). */
+export type PgnWarning = { type: 'nag' | 'null' | 'command' | 'parens'; count: number };
+
 export interface PgnGame {
   headers: Record<string, string>;
   opening: Opening;
   errors: PgnError[];
+  warnings: PgnWarning[];
 }
 
 type Token =
@@ -16,7 +20,14 @@ type Token =
   | { t: 'close' }
   | { t: 'result' };
 
-function tokenize(body: string): Token[] {
+interface Skipped {
+  nag: number;
+  null: number;
+  command: number;
+  parens: number;
+}
+
+function tokenize(body: string, skipped: Skipped): Token[] {
   const tokens: Token[] = [];
   let i = 0;
   while (i < body.length) {
@@ -26,7 +37,13 @@ function tokenize(body: string): Token[] {
     } else if (ch === '{') {
       const end = body.indexOf('}', i);
       const stop = end === -1 ? body.length : end;
-      tokens.push({ t: 'comment', v: body.slice(i + 1, stop).replace(/\s+/g, ' ').trim() });
+      let text = body.slice(i + 1, stop);
+      // embedded commands like [%clk 0:03:00] or [%eval 0.3] are not supported
+      text = text.replace(/\[%[^\]]*\]/g, () => {
+        skipped.command++;
+        return '';
+      });
+      tokens.push({ t: 'comment', v: text.replace(/\s+/g, ' ').trim() });
       i = stop + 1;
     } else if (ch === ';') {
       const end = body.indexOf('\n', i);
@@ -41,6 +58,7 @@ function tokenize(body: string): Token[] {
       i++;
     } else if (ch === '$') {
       // NAG â€” skip
+      skipped.nag++;
       i++;
       while (i < body.length && /\d/.test(body[i])) i++;
     } else {
@@ -55,6 +73,12 @@ function tokenize(body: string): Token[] {
       // strip move numbers like "12." "12..." possibly glued to move "12.e4"
       word = word.replace(/^\d+\.+/, '');
       if (!word || /^\.+$/.test(word)) continue;
+      if (word === '--' || word === 'Z0' || word === '@@@@') {
+        // null move: the rest of this line cannot be followed
+        skipped.null++;
+        tokens.push({ t: 'move', v: '--' });
+        continue;
+      }
       // strip annotations !? etc
       word = word.replace(/[!?]+$/, '');
       if (word) tokens.push({ t: 'move', v: word });
@@ -108,7 +132,8 @@ export function parsePgn(text: string, defaultSide: Side = 'w', defaultName = 'Ð
     }
     if (headers.Variation) opening.description = headers.Variation;
 
-    const tokens = tokenize(body);
+    const skipped: Skipped = { nag: 0, null: 0, command: 0, parens: 0 };
+    const tokens = tokenize(body, skipped);
     // stack of {prev: node before last move, cur: current node}
     let cur = opening.rootId;
     let prev: string | null = null;
@@ -130,9 +155,9 @@ export function parsePgn(text: string, defaultSide: Side = 'w', defaultName = 'Ð
         continue;
       }
       if (tok.t === 'move') {
-        const next = addMove(opening, cur, tok.v);
+        const next = tok.v === '--' ? null : addMove(opening, cur, tok.v);
         if (!next) {
-          errors.push({ type: 'illegal', san: tok.v });
+          if (tok.v !== '--') errors.push({ type: 'illegal', san: tok.v });
           if (stack.length) {
             skipDepth = 1;
           } else break;
@@ -156,10 +181,14 @@ export function parsePgn(text: string, defaultSide: Side = 'w', defaultName = 'Ð
         if (s) {
           cur = s.cur;
           prev = s.prev;
-        }
+        } else skipped.parens++;
       }
     }
-    return { headers, opening, errors };
+    if (stack.length && !skipDepth) skipped.parens += stack.length;
+    const warnings: PgnWarning[] = (['nag', 'null', 'command', 'parens'] as const)
+      .filter((k) => skipped[k] > 0)
+      .map((k) => ({ type: k, count: skipped[k] }));
+    return { headers, opening, errors, warnings };
   });
 }
 
@@ -172,7 +201,7 @@ export function exportPgn(opening: Opening): string {
   const root = opening.nodes[opening.rootId];
   const headers: [string, string][] = [
     ['Event', opening.name],
-    ['Site', 'Chess openings trainer'],
+    ['Site', 'DebutAtlas'],
     ['Opening', opening.name],
     ['TrainingSide', opening.side === 'w' ? 'White' : 'Black'],
   ];

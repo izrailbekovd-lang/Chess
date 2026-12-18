@@ -1,6 +1,6 @@
 import { useStore, getState } from '../lib/store';
 import type { Opening } from '../lib/tree';
-import type { PgnError } from '../lib/pgn';
+import type { PgnError, PgnWarning } from '../lib/pgn';
 import { CONTENT } from './content';
 import { ru, type Dict } from './ru';
 import { uz } from './uz';
@@ -51,6 +51,10 @@ export function nodeComment(o: Opening, nodeId: string, lang: Lang): string | un
 
 export function pgnErrorText(t: Dict, e: PgnError): string {
   return e.type === 'fen' ? t.pgnBadFen : t.pgnIllegalMove(e.san);
+}
+
+export function pgnWarningText(t: Dict, w: PgnWarning): string {
+  return t.pgnWarnings[w.type](w.count);
 }
 
 /** Error thrown by the store while reading a backup (message is a dictionary key). */

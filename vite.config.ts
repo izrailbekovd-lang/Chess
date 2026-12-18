@@ -14,9 +14,9 @@ export default defineConfig({
       registerType: 'autoUpdate',
       includeAssets: ['favicon.svg', 'apple-touch-icon.png'],
       manifest: {
-        name: 'Тренажёр шахматных дебютов',
-        short_name: 'Дебюты',
-        description: 'Учите шахматные дебюты с интервальным повторением',
+        name: 'DebutAtlas — шахматный атлас дебютов',
+        short_name: 'DebutAtlas',
+        description: 'Библиотека шахматных дебютов, свой репертуар и тренировка с интервальным повторением. Работает офлайн.',
         lang: 'ru',
         start_url: './',
         scope: './',
@@ -31,7 +31,9 @@ export default defineConfig({
         ],
       },
       workbox: {
-        globPatterns: ['**/*.{js,css,html,svg,png,ico,webmanifest}'],
+        globPatterns: ['**/*.{js,css,html,svg,png,ico,webmanifest,woff2}'],
+        // the opening library chunk is ~0.8 MB
+        maximumFileSizeToCacheInBytes: 4 * 1024 * 1024,
         navigateFallback: 'index.html',
       },
     }),

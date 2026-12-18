@@ -2,7 +2,8 @@ import { useRef, useState } from 'react';
 import { BOARD_THEMES } from '../components/Board';
 import { downloadText, readFileText, today } from '../lib/files';
 import { restoreSeeds } from '../lib/seedLoader';
-import { exportBackup, importBackup, resetProgress, updateSettings, useStore, type BoardTheme, type ThemeMode } from '../lib/store';
+import { navigate } from '../lib/router';
+import { exportBackup, importBackup, lastSaveError, resetProgress, setProfile, updateSettings, useStore, type BoardTheme, type ThemeMode } from '../lib/store';
 import { LANGS, storeErrorText, useT, type Dict } from '../i18n';
 
 type Note =
@@ -104,10 +105,33 @@ export default function Settings() {
       </div>
 
       <div className="card form">
+        <h2>{t.trainingSettings}</h2>
+        <label>
+          {t.newPerDayLabel}
+          <select className="input" value={settings.newPerDay} onChange={(e) => updateSettings({ newPerDay: Number(e.target.value) })} data-testid="new-per-day">
+            {[0, 5, 10, 15, 20, 30].map((n) => (
+              <option key={n} value={n}>{n}</option>
+            ))}
+          </select>
+          <small className="muted">{t.newPerDayHint}</small>
+        </label>
+        <div className="row gap wrap">
+          <button className="btn" onClick={() => navigate('learn')}>{t.openLessons}</button>
+          <button className="btn ghost" onClick={() => { setProfile({ onboarded: false }); navigate(''); }}>{t.replayOnboarding}</button>
+        </div>
+      </div>
+
+      <div className="card form">
+        <h2>{t.storageTitle}</h2>
+        <p className="small">{t.storageText}</p>
+        {lastSaveError() && <div className="feedback fb-error">{t.saveFailed(lastSaveError()!)}</div>}
+      </div>
+
+      <div className="card form">
         <h2>{t.backupTitle}</h2>
         <p className="muted small">{t.backupHelp}</p>
         <div className="row gap wrap">
-          <button className="btn primary" onClick={() => downloadText(`debuty-backup-${today()}.json`, exportBackup(), 'application/json')}>
+          <button className="btn primary" onClick={() => downloadText(`debutatlas-backup-${today()}.json`, exportBackup(), 'application/json')}>
             {t.backupDownload}
           </button>
           <input ref={fileRef} type="file" accept=".json,application/json" hidden onChange={(e) => onImport(e.target.files?.[0])} />
@@ -144,13 +168,10 @@ export default function Settings() {
 
       <div className="card form">
         <h2>{t.installTitle}</h2>
-        <p className="small">
-          <b>{t.installIphone}</b> {t.installIphoneText}
-          <br />
-          <b>{t.installAndroid}</b> {t.installAndroidText}
-          <br />
-          {t.installOffline}
-        </p>
+        <p className="small"><b>{t.installAndroid}</b> {t.installAndroidText}</p>
+        <p className="small"><b>{t.installIphone}</b> {t.installIphoneText}</p>
+        <p className="small"><b>{t.installDesktop}</b> {t.installDesktopText}</p>
+        <p className="small muted">{t.installOffline}</p>
       </div>
     </div>
   );

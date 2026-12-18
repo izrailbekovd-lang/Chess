@@ -5,9 +5,9 @@ import { STORAGE_KEY } from '../src/lib/store';
 
 /**
  * One opening with a single line and no branches, so the opponent's replies are predictable.
- * White plays e4, Nf3, Bc4.
+ * White plays e4, Nf3, Bc4; the line ends on White's move so it finishes as "done".
  */
-export const LINE_PGN = '1. e4 e5 2. Nf3 Nc6 3. Bc4 Bc5 *';
+export const LINE_PGN = '1. e4 e5 2. Nf3 Nc6 3. Bc4 *';
 export const WHITE_MOVES: [string, string][] = [
   ['e2', 'e4'],
   ['g1', 'f3'],
@@ -21,7 +21,7 @@ export function makeState(opts: { lang?: Lang; theme?: 'light' | 'dark' } = {}) 
   o.name = 'E2E Italian';
   o.side = 'w';
   return {
-    version: 1,
+    version: 2,
     openings: { [o.id]: o },
     cards: {},
     history: [],
@@ -33,10 +33,16 @@ export function makeState(opts: { lang?: Lang; theme?: 'light' | 'dark' } = {}) 
       animations: false,
       sound: false,
       lang: opts.lang ?? 'ru',
+      newPerDay: 10,
     },
     seeded: true,
+    profile: { level: 'amateur', onboarded: true },
+    library: { favorites: [], recent: [] },
   };
 }
+
+/** Training screen for the prepared opening (own repertoire). */
+export const TRAIN_URL = '#/train/line?src=rep&o=e2e-italian';
 
 /** Puts a prepared state into localStorage before the app script runs (only on the first load). */
 export async function seed(page: Page, state = makeState()) {
